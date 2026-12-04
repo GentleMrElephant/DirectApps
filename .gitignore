@@ -1,0 +1,14 @@
+.DS_Store
+build/
+__pycache__/
+*.pyc
+.build/
+dist/
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+.agents/
+.codex/

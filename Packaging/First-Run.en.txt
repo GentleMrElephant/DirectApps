@@ -1,0 +1,33 @@
+DirectApps · 应用直连
+
+INSTALL
+
+Drag 应用直连.app to the adjacent Applications folder, then open it from Applications.
+
+FIRST RUN
+
+1. For system routing, install the official ProxyBridge installer in the 依赖安装器 folder if needed.
+2. Approve ProxyBridge's network extension and network configuration when prompted by macOS. Quit its main window so DirectApps can control the extension.
+3. Select the physical Wi-Fi or Ethernet interface. If 系统代理入口未接入 appears, click 接入系统代理 (Connect system proxy) and authorize the network-setting change.
+4. Add an application and click 打开直连 (Enable direct). The button becomes 停止直连 (Stop direct). Reconnect existing sessions in the target app.
+5. Closing the main window keeps routing active in the menu bar. Click or right-click the menu-bar icon to reopen it or choose 退出应用直连 (Quit). Quitting clears direct rules and closes existing direct connections.
+
+REQUIREMENTS
+
+The architecture is shown in the DMG filename: arm64 for Apple silicon, x86_64 for Intel. Intel builds have not been verified. macOS 13 or later is required.
+System proxy ingress uses /usr/bin/python3; install Apple's Command Line Tools if macOS prompts you.
+This personal build is not Developer ID signed or Apple notarized. If macOS blocks it, verify its source and allow it in System Settings > Privacy & Security.
+The application UI is currently in Chinese.
+
+PROXY RESTORATION AND UNINSTALL
+
+Connecting ingress saves the original proxy endpoints, replaces enabled HTTP, HTTPS and SOCKS endpoints with local ones, and keeps their switches enabled.
+Applications without direct routing continue using the original proxy through the local worker. This forwarding continues after quitting DirectApps.
+Before uninstalling, stop direct routing, click 恢复原代理 (Restore original proxy), wait for restoration, and quit the app. Restore before deleting worker files.
+Network extensions, forced VPN routes and shared application networking processes may affect some connections. Verify the actual exit address on your own network.
+
+PROXYBRIDGE
+
+This DMG includes the official ProxyBridge 4.1.3 installer and its MIT license.
+Project: https://github.com/InterceptSuite/ProxyBridge
+Installation guide: https://proxybridge.interceptsuite.com/docs/installation-macos/
