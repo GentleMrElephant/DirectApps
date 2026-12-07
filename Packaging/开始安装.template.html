@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>应用直连 · 安装与首次使用</title>
+<style>
+:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;line-height:1.75;background:#f3f5f8;color:#182334}
+*{box-sizing:border-box}body{margin:0;padding:42px 22px}main{max-width:880px;margin:auto}header{margin:0 0 28px}h1{font-size:34px;line-height:1.3;margin:8px 0 14px}h2{font-size:22px;margin:0 0 12px}p{margin:8px 0}a{color:#0867c5;text-underline-offset:3px}.meta{font-size:14px;color:#506079}.card{background:#fff;border:1px solid #d9e0e9;border-radius:14px;padding:24px;margin:18px 0}.notice{border-left:5px solid #d78b14;background:#fff5df;padding:16px 20px;border-radius:8px}.step{font-size:13px;color:#506079;font-weight:650;letter-spacing:.05em}.path{display:inline-block;padding:4px 10px;background:#edf2f8;border-radius:6px;font-weight:600}.links{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.button{background:#0d63bb;color:white;text-decoration:none;padding:10px 16px;border-radius:8px;display:inline-block}li{margin:8px 0}details{margin:14px 0}summary{font-weight:600;cursor:pointer}footer{font-size:13px;color:#506079;margin-top:24px}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.table{width:100%;border-collapse:collapse;margin:12px 0}.table th,.table td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid #d9e0e9}.table th{width:30%}@media(prefers-color-scheme:dark){:root{background:#101722;color:#e7edf7}.card{background:#192230;border-color:#354255}.notice{background:#322718;border-color:#e5a63e}.meta,.step,footer{color:#b0bfd4}.path{background:#29374b}a{color:#87c3ff}.button{color:#fff}.table td,.table th{border-color:#354255}}@media(max-width:600px){body{padding:24px 14px}.card{padding:18px}h1{font-size:28px}.table th{width:35%}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="step">应用直连 · DirectApps</div>
+<h1>先看这里，再开始安装</h1>
+<p class="meta">版本 @@VERSION@@ · @@ARCH_LABEL@@ · macOS 13 或更新版本</p>
+<div class="notice"><strong>这是社区未公证构建，需要用户自行确认来源。</strong><br>
+它完成了本机临时签名与文件完整性校验，但没有 Developer ID 证书和 Apple 公证。首次下载到另一台 Mac 时仍可能被拦截；本包不保证无需确认即可启动。系统放行、网络扩展授权、管理员密码和安装协议必须由你亲自确认。</div>
+</header>
+
+<section class="card" id="before">
+<div class="step">开始前</div><h2>确认下载和电脑是否匹配</h2>
+<ul>
+<li>请从你确认可信的项目 GitHub Releases 下载本版本，避免使用聊天转发、重新压缩或改动过的旧包。下载后对照 Release 页面提供的独立 <code>.sha256</code> 校验文件；不确定来源时不要继续放行。</li>
+<li><strong>本包只适用于 @@ARCH_LABEL@@。</strong>在苹果菜单中打开「关于本机」，查看芯片或处理器。不要把 Apple 芯片包装到 Intel Mac 上。</li>
+<li>按应用直连需要安装随包提供的 ProxyBridge 官方网络扩展。使用系统代理入口时还需要 Apple 命令行工具中的 Python 3，可能需要下载系统组件。</li>
+<li>这是个人项目的社区版本。已验证的网络和系统范围有限，不能保证所有 VPN、所有应用或每个 macOS 版本的行为完全相同。</li>
+</ul>
+</section>
+
+<section class="card" id="install">
+<div class="step">第一步</div><h2>拖入「应用程序」</h2>
+<ol>
+<li>在这个安装盘窗口中，将 <strong>应用直连.app</strong> 拖到旁边的 <strong>Applications</strong> 文件夹。</li>
+<li>等复制完成，再从访达左侧的「应用程序」打开「应用直连」。不要直接在 DMG 安装盘里长期运行。</li>
+<li>升级前，先从状态栏菜单退出旧版；升级会中断旧版的直连连接。保留现有用户配置即可，不需要先删除运行数据。</li>
+</ol>
+</section>
+
+<section class="card" id="approval">
+<div class="step">第二步 · 仅首次需要</div><h2>按 macOS 提示确认来源</h2>
+<p>确认下载来源可信后，先尝试打开一次。如果提示「无法验证开发者」或「Apple 无法检查」，先取消提示，再按以下路径操作：</p>
+<p class="path">系统设置 → 隐私与安全性 → 向下找到「仍要打开」→ 确认「打开」</p>
+<p>如果系统要求身份验证，请在你自己的 Mac 上输入管理员密码或使用触控 ID。不要把密码发送给项目作者或任何聊天窗口。</p>
+<p><strong>若提示「已损坏」「将损坏你的电脑」，或没有「仍要打开」：</strong>停止安装，重新从可信 Release 下载并核对校验文件；不要通过关闭系统安全保护或运行来源不明的命令继续。社区未公证版本可能仍无法在部分系统策略下放行，出现这种情况请反馈具体提示。</p>
+<p>说明依据：<a href="https://support.apple.com/zh-cn/102445">Apple：在 Mac 上安全地打开 App</a>。不同系统版本的按钮文字和位置可能略有不同。</p>
+</section>
+
+<section class="card" id="permissions">
+<div class="step">第三步</div><h2>在应用中完成「安装与验证」</h2>
+<p>新用户首次打开时会看到引导；也可随时在主窗口右下角点击「安装与验证」。检查本身不会修改你的网络。</p>
+<table class="table"><tbody>
+<tr><th>Apple 运行依赖</th><td>仅接入系统代理时需要。若显示缺少 Python 3，点「安装 Apple 运行依赖…」，在 Apple 系统窗口中确认下载与安装。完成后点「重新检查」。已经安装的用户不用重复安装。</td></tr>
+<tr><th>ProxyBridge</th><td>点击应用中的「打开随包安装器…」，或使用下方安装器链接。按 macOS 提示允许网络扩展和网络配置；如系统要求重启，请先完成。授权后退出 ProxyBridge 主窗口，让应用直连控制扩展。</td></tr>
+<tr><th>系统代理入口</th><td>有系统代理时点「接入系统代理…」，由你在系统提示中授权。程序会保存原代理地址，并先检查原代理端口是否可连接；不会关闭已有代理开关。没有系统代理时不需要接入此入口。</td></tr>
+</tbody></table>
+<div class="links"><a class="button" href="@@INSTALLER_URL@@">@@INSTALLER_LABEL@@</a>
+<a href="https://proxybridge.interceptsuite.com/docs/installation-macos/">ProxyBridge 官方授权说明</a>
+<a href="https://developer.apple.com/documentation/xcode/installing-the-command-line-tools">Apple 运行依赖安装说明</a></div>
+</section>
+
+<section class="card" id="use">
+<div class="step">第四步</div><h2>先测试一个应用，再一键开启</h2>
+<ol>
+<li>选择实际联网的 Wi-Fi 或有线网卡，点击「添加应用」。</li>
+<li>先点一项右侧的「打开直连」。规则对新连接生效，必要时在目标应用中重新连接或重新打开网页。</li>
+<li>在目标应用中打开 IP 查询页面，核实出口确实属于期望的物理网络。主窗口的「对比代理出口」不能代替目标应用的实际测试。</li>
+<li>确认可用后，再点「一键直连」开启所有已添加应用；按钮变为「全部断开」，再点一次全部停止。各行仍可单独开关。</li>
+</ol>
+<p>关闭窗口会驻留状态栏，直连继续运行。从状态栏菜单退出时会先停止全部直连。</p>
+</section>
+
+<section class="card" id="recover">
+<h2>不能联网时怎么恢复</h2>
+<ol>
+<li>先点「全部断开」或「全部停止」。</li>
+<li>停止后点「恢复原代理」，等待界面确认恢复成功。</li>
+<li>检查原 VPN / 代理在不使用本工具时是否可用，再考虑重新接入。</li>
+</ol>
+<p><strong>卸载前必须先恢复原代理，再退出和删除应用。</strong>退出应用后，本地入口仍负责转发未直连流量；直接删除后台入口或运行数据，可能导致仍指向该入口的应用无法联网。</p>
+</section>
+
+<section class="card" id="troubleshooting">
+<h2>遇到问题，按提示处理</h2>
+<details><summary>点「一键直连」没有生效</summary><p>确认已经添加应用、所选网卡可用、依赖和扩展已经准备好，并查看主窗口的具体提示。不要反复安装或清空运行数据；先恢复原代理并确认普通网络可用。</p></details>
+<details><summary>提示原代理端口无法连接</summary><p>请先让原 VPN / 代理恢复正常，并在系统中重新设置它自己的代理地址，再点击「接入系统代理」。本工具不会猜测其他电脑的代理端口。</p></details>
+<details><summary>VPN 重连后直连被停止</summary><p>这是代理地址变化保护。确认原代理可用后重新接入，再开启直连。</p></details>
+<details><summary>扩展已安装，但尚未允许</summary><p>按 macOS 安装后的提示打开对应系统设置并确认授权。不同系统版本的网络扩展设置位置可能不同，请参照上方的官方授权说明。签名校验通过只代表找到正确安装来源，不代表你已经完成系统权限确认。</p></details>
+<details><summary>需要反馈给项目作者</summary><p>提供应用版本、macOS 版本、Mac 芯片类型、看到的完整错误提示，以及「未开启 / 单项开启 / 一键开启」各自的表现。公开截图和日志前，遮住账号、密码、私有地址和其他个人信息。</p></details>
+</section>
+<footer>此说明随安装包提供，离线即可阅读。页面没有脚本，不会自动安装依赖、修改权限或更改系统代理。文档中的外部链接需联网打开。</footer>
+</main></body></html>

@@ -19,6 +19,8 @@ struct DirectApps: App {
 
 struct DirectAppsView: View {
     @ObservedObject var model: AppModel
+    @AppStorage("installationGuideSeen") private var installationGuideSeen = false
+    @State private var showingInstallationGuide = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -112,6 +114,11 @@ struct DirectAppsView: View {
                 HStack {
                     Text("应用接入").font(.headline)
                     Spacer()
+                    if model.mode == .system {
+                        Button(bulkDirectLabel) { model.toggleAllDirect() }
+                            .disabled(!model.canToggleAllDirect)
+                            .help(model.allAppsDirect ? "停止所有已添加应用的直连。" : "开启所有已添加应用的直连。")
+                    }
                     Button(action: model.addApps) { Label("添加应用", systemImage: "plus") }
                         .disabled(model.routingBusy)
                 }
@@ -135,19 +142,39 @@ struct DirectAppsView: View {
                     .frame(minHeight: 130)
                 }
             }
-            Text(model.mode == .system ? "直连规则应用于新连接。已有连接可在应用内重新连接。"
-                 : "使用「打开直连」启动浏览器，或在支持 SOCKS5 的应用内填写代理地址。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top) {
+                Text(model.mode == .system ? "直连规则应用于新连接。已有连接可在应用内重新连接。"
+                     : "使用「打开直连」启动浏览器，或在支持 SOCKS5 的应用内填写代理地址。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("安装与验证") { showingInstallationGuide = true }.controlSize(.small)
+            }
         }
         .padding(22)
         .frame(minWidth: 500, minHeight: 420)
+        .onAppear {
+            if !installationGuideSeen && model.apps.isEmpty { showingInstallationGuide = true }
+        }
+        .sheet(isPresented: $showingInstallationGuide) {
+            InstallationGuide(model: model) {
+                installationGuideSeen = true
+                showingInstallationGuide = false
+            }
+        }
     }
 
     private var isActive: Bool {
         if model.mode == .browser { return model.isRunning }
         return model.routingState == .active || (model.routingState == .stopped && model.isRunning)
+    }
+
+    private var bulkDirectLabel: String {
+        switch model.routingState {
+        case .starting, .stopping: return "切换中…"
+        case .stopped, .active: return model.allAppsDirect ? "全部断开" : "一键直连"
+        }
     }
 
     private var status: String {

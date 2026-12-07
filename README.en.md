@@ -4,7 +4,7 @@ English · **[简体中文](README.md)**
 
 Route selected Mac applications directly through a physical Wi-Fi or Ethernet interface while other applications continue using their existing proxy. Useful when a VPN or TUN client is active and a remote-control app or browser needs a direct physical-interface connection.
 
-Current version: **0.3.3**. The application UI is in Chinese; this guide includes the labels needed to operate it. Strict full-tunnel VPN policies may prevent direct connections. Verify the actual exit address on your network.
+Current version: **0.3.7 (unnotarized community build)**. The application UI is in Chinese; this guide includes the labels needed to operate it. Strict full-tunnel VPN policies may prevent direct connections. Verify the actual exit address on your network.
 
 ## Requirements
 
@@ -15,16 +15,23 @@ Current version: **0.3.3**. The application UI is in Chinese; this guide include
 
 ## Install and start
 
-1. Download a DMG for your architecture from this repository's **Releases**, if available. Drag `应用直连.app` to `Applications`. Alternatively, build from source below.
+1. Download a DMG for your architecture from this repository's **Releases**, if available. Read **00-开始安装.html** in the disk image, then drag `应用直连.app` to `Applications`. Alternatively, build from source below.
 2. For system routing, install ProxyBridge from its official release and follow its [macOS installation guide](https://proxybridge.interceptsuite.com/docs/installation-macos/). Approve its network extension and network configuration when prompted. Quit its main window so DirectApps can control the extension through its CLI.
 3. Open DirectApps, select the physical Wi-Fi or Ethernet interface connected to your network, and add the applications to route directly.
 4. In **系统分流** (System routing), click **打开直连** (Enable direct) beside an application. Multiple applications can be enabled independently. New rules apply to new connections; reconnect existing sessions in the target app.
+   **一键直连** (Enable all) above the list enables every added application. It becomes **全部断开** (Stop all); click again to stop all direct routing. A partial selection is expanded to include the remaining apps, and individual controls remain available.
 5. If **系统代理入口未接入** (System proxy ingress not connected) appears while a system proxy is active, click **接入系统代理** (Connect system proxy) and authorize the network-setting change in macOS.
 6. Use **对比代理出口** (Compare exit addresses) and verify connections inside the target application.
 
 Personal builds are not Developer ID signed or Apple notarized. If macOS blocks a downloaded build, verify its source and use System Settings → Privacy & Security to allow it.
 
+**Community distribution:** the offline guide and the in-app **安装与验证** (Installation and checks) page explain first-launch approval, required runtime components and network-extension setup. They cannot approve macOS security prompts or installation agreements for the user. Ad-hoc integrity checks do not mean Apple notarization, and this build does not guarantee a warning-free installation on another Mac. If macOS reports a damaged app and offers no override, stop, re-download from a trusted Release, compare its separate `.sha256` file, and report the error. Disabling system-wide security is not a normal installation step.
+
+When available at build time, the official ProxyBridge installer is also embedded in the app so the setup page can open it after the DMG is ejected. Missing Python 3 is detected before running the ingress script; the user may request Apple's runtime installer from the setup page. Setup checks themselves do not change network settings. Actual compatibility must be tested on clean machines before claiming broader support.
+
 ## System routing
+
+Click **一键直连** (Enable all) above the application list to enable every added application. The button becomes **全部断开** (Disconnect all) and stops all direct sessions when clicked again. If only some applications are active, Enable all starts the remaining ones. Individual controls remain available.
 
 DirectApps generates TCP and UDP rules for selected applications and their embedded helper signing identifiers. ProxyBridge's signed extension redirects matching traffic to a loopback SOCKS5 server. Outbound connections bind to the chosen physical interface. Unmatched traffic returns to macOS.
 
@@ -75,6 +82,8 @@ python3 Tests/smoke.py build/proxy-smoke en1
 The test checks loopback-only listening, SOCKS5 negotiation, rejection of unsupported commands, failure without fallback when an interface is unavailable, remote DNS, and HTTPS forwarding to Apple's connectivity test page. It does not validate every system-routing, UDP, or VPN configuration.
 
 `Tests/LifecycleHarness.swift` is a separate machine-specific integration test. It changes application preferences and starts/stops the installed ProxyBridge. It assumes Chrome, Safari and `en1`; adapt those assumptions and quit the main app before running it.
+
+For live bulk-routing regression tests, quit the main app and run `bash Tests/test-bulk-routing.sh en1` with proxy ingress already connected. It uses isolated preferences and two temporary Foundation apps to query the AWS public-IP endpoint, checking bulk enable/stop, individual toggles, startup cancellation, shutdown, and preservation of unselected traffic and macOS proxy settings. Test applications and logs remain under `build/.bulk-qa.*`.
 
 ## Create a DMG
 

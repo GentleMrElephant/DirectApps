@@ -5,6 +5,8 @@ enum SystemProxyIngress {
     struct Configuration: Decodable {
         struct Listener: Decodable {
             let kind: String
+            let host: String
+            let port: Int
             let localPort: Int
         }
         let listeners: [Listener]
@@ -27,6 +29,10 @@ enum SystemProxyIngress {
               !config.listeners.isEmpty, workerIsRunning,
               let current = SCDynamicStoreCopyProxies(nil) as? [String: Any] else { return false }
         let allowed = Set(config.listeners.map(\.kind))
+        let localPorts = Set(config.listeners.map(\.localPort))
+        guard config.listeners.allSatisfy({ entry in
+            !(["localhost", "127.0.0.1", "::1"].contains(entry.host.lowercased()) && localPorts.contains(entry.port))
+        }) else { return false }
         let active = ["HTTP", "HTTPS", "SOCKS"].filter { (current[$0 + "Enable"] as? NSNumber)?.boolValue == true }
         if (current["ProxyAutoConfigEnable"] as? NSNumber)?.boolValue == true ||
             (current["ProxyAutoDiscoveryEnable"] as? NSNumber)?.boolValue == true { return false }
@@ -74,11 +80,15 @@ enum SystemProxyIngress {
     }
 
     private static func prepare(interfaceName: String) throws {
+        guard let python = InstallationRuntime.pythonExecutable() else {
+            throw NSError(domain: "DirectApps.Setup", code: 1, userInfo: [NSLocalizedDescriptionKey:
+                "这台 Mac 尚未准备好 Python 3 运行依赖。请打开「安装与验证」，点击「安装 Apple 运行依赖」，完成后重新检查。"])
+        }
         guard let script = Bundle.main.resourceURL?.appendingPathComponent("prepare_system_proxy.py"),
               FileManager.default.fileExists(atPath: script.path) else { throw CocoaError(.fileNoSuchFile) }
         let process = Process()
         let output = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        process.executableURL = python
         process.arguments = [script.path, interfaceName]
         process.standardOutput = output
         process.standardError = output

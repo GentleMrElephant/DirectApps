@@ -64,8 +64,13 @@ final class AppModel: ObservableObject {
         }
         recoverRunningBrowsers()
         systemProxyMonitor.start { [weak self] methods in
-            self?.systemProxies = methods
-            self?.ingressConnected = SystemProxyIngress.isConnected
+            guard let self else { return }
+            self.systemProxies = methods
+            self.ingressConnected = SystemProxyIngress.isConnected
+            if self.routingState == .active, !methods.isEmpty, !self.ingressConnected {
+                self.stopRouting()
+                self.notice = "系统代理地址发生变化，直连已停止。请重新接入系统代理后再打开直连。"
+            }
         }
         catalog.start(queue: .main) { [weak self] interfaces in
             guard let self else { return }
@@ -89,6 +94,14 @@ final class AppModel: ObservableObject {
     var isRunning: Bool { port != nil }
     var routingBusy: Bool { routingState != .stopped }
     var canStartRouting: Bool { !shuttingDown && (isRunning || hasInterface) && !routingBusy && !starting && !selectedPaths.isEmpty }
+    var allAppsDirect: Bool {
+        routingState == .active && !apps.isEmpty && apps.allSatisfy { activePaths.contains($0.id) }
+    }
+    var canToggleAllDirect: Bool {
+        mode == .system && !shuttingDown && !changingIngress && !starting && !apps.isEmpty
+            && (routingState == .stopped || routingState == .active)
+            && (allAppsDirect || isRunning || hasInterface)
+    }
     private var rememberedPort: UInt16? {
         UInt16(exactly: defaults.integer(forKey: "proxyPort"))
     }
@@ -167,6 +180,27 @@ final class AppModel: ObservableObject {
         if selectedPaths.isEmpty {
             stopRouting()
         } else if let bridge {
+            reloadRouting = true
+            routingState = .starting
+            bridge.stop()
+        } else {
+            startRouting()
+        }
+    }
+
+    func toggleAllDirect() {
+        guard canToggleAllDirect else { return }
+        if allAppsDirect {
+            stopRouting()
+            return
+        }
+        guard systemProxies.isEmpty || ingressConnected else {
+            notice = "请先接入系统代理入口，再打开应用直连。"
+            return
+        }
+        notice = nil
+        selectedPaths = Set(apps.map(\.id))
+        if let bridge {
             reloadRouting = true
             routingState = .starting
             bridge.stop()

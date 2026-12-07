@@ -146,7 +146,7 @@ final class ProxyBridgeSession {
         }
     }
 
-    private static func verifySignature() throws {
+    static func verifySignature() throws {
         let rule = "anchor apple generic and identifier \"com.interceptsuite.ProxyBridge\" "
             + "and certificate leaf[subject.OU] = \"L4HJT32Z59\""
         var requirement: SecRequirement?

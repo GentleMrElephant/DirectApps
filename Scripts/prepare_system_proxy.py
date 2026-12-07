@@ -62,6 +62,58 @@ def verify_ports(config):
         return False
 
 
+def is_ingress(host, port, entries):
+    return host.lower() in ("localhost", "127.0.0.1", "::1") and any(
+        port == item["localPort"] for item in entries)
+
+
+def reconcile_config(saved, current):
+    """Keep stable ingress ports, but refresh upstreams changed by the VPN."""
+    if saved is None:
+        return current
+    if (saved["service"], saved["interface"]) != (current["service"], current["interface"]):
+        raise SystemExit("请先恢复之前网卡的原代理地址，再接入另一张网卡。")
+    old = {item["kind"]: item for item in saved["listeners"]}
+    live = {item["kind"]: item for item in current["listeners"]}
+    if old.keys() != live.keys():
+        raise SystemExit("系统代理开关发生变化，请先恢复原代理地址，再重新接入。")
+    entries = []
+    for kind, previous in old.items():
+        entry = dict(previous)
+        now = live[kind]
+        if is_ingress(now["host"], now["port"], saved["listeners"]):
+            if now["port"] != entry["localPort"]:
+                raise SystemExit("系统代理接到了错误的分流端口，请先恢复原代理地址。")
+        else:
+            entry.update(host=now["host"], port=now["port"])
+        entries.append(entry)
+    return dict(saved, listeners=entries)
+
+
+def verify_upstreams(config):
+    """Never connect system proxies to a dead or self-referencing upstream."""
+    checked = set()
+    for entry in config["listeners"]:
+        host, port = entry["host"], entry["port"]
+        if is_ingress(host, port, config["listeners"]):
+            raise SystemExit("原代理地址指向了分流入口自身，已取消接入。请先恢复 VPN 的原代理地址。")
+        if (host, port) in checked:
+            continue
+        try:
+            with socket.create_connection((host, port), 1.5):
+                pass
+        except OSError:
+            raise SystemExit(f"原代理 {host}:{port} 无法连接，已取消接入，系统代理地址未改动。请确认原代理正在运行。")
+        checked.add((host, port))
+
+
+def save_config(path, config):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(config))
+    temporary.chmod(0o600)
+    temporary.replace(path)
+
+
 def main():
     if len(sys.argv) == 2:
         interface = sys.argv[1]
@@ -77,17 +129,26 @@ def main():
         raise SystemExit("Usage: prepare_system_proxy.py [network-service] physical-interface")
     SUPPORT.mkdir(mode=0o700, parents=True, exist_ok=True)
     settings = SUPPORT / "listeners.json"
-    if settings.exists():
-        config = json.loads(settings.read_text())
-        if config["service"] != service or config["interface"] != interface:
-            raise SystemExit("Restore the previously saved service before connecting another.")
-    else:
-        config = read_service(service, interface)
-        settings.write_text(json.dumps(config))
-        settings.chmod(0o600)
+    saved = json.loads(settings.read_text()) if settings.exists() else None
+    current = read_service(service, interface)
+    config = reconcile_config(saved, current)
+    verify_upstreams(config)
 
     agent_running = subprocess.run(["/bin/launchctl", "print", f"{DOMAIN}/{AGENT}"],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    changed = config != saved
+    if agent_running and changed:
+        # Restart only while macOS is using the original proxy addresses. This
+        # avoids disconnecting clients whose system proxy still points at us.
+        if saved and any(is_ingress(e["host"], e["port"], saved["listeners"]) for e in current["listeners"]):
+            raise SystemExit("代理配置需要更新，请先恢复原代理地址，再重新接入。系统设置未改动。")
+    if changed:
+        if saved is not None:
+            save_config(SUPPORT / "listeners.previous.json", saved)
+        save_config(settings, config)
+    if agent_running and changed:
+        (SUPPORT / "ready").unlink(missing_ok=True)
+        subprocess.run(["/bin/launchctl", "kickstart", "-k", f"{DOMAIN}/{AGENT}"], check=True)
     if not agent_running:
         worker = SUPPORT / "system_proxy_ingress.py"
         shutil.copyfile(Path(__file__).with_name(worker.name), worker)
@@ -102,7 +163,16 @@ def main():
             }, output)
         PLIST.chmod(0o600)
         (SUPPORT / "ready").unlink(missing_ok=True)
-        subprocess.run(["/bin/launchctl", "bootstrap", DOMAIN, str(PLIST)], check=True)
+        for _ in range(12):
+            started = subprocess.run(["/bin/launchctl", "bootstrap", DOMAIN, str(PLIST)],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            loaded = subprocess.run(["/bin/launchctl", "print", f"{DOMAIN}/{AGENT}"],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+            if started.returncode == 0 or loaded:
+                break
+            time.sleep(0.2)
+        else:
+            raise SystemExit("无法启动本地分流入口，系统代理设置未改动。")
     for _ in range(32):
         if verify_ports(config):
             print("Pass-through agent ready:", ", ".join(f"{e['kind']}={e['localPort']}" for e in config["listeners"]))
